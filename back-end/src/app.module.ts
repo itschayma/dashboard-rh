@@ -9,8 +9,10 @@ import { RhModule } from './rh/rh.module';
 import { JobOfferModule } from './job-offer/job-offer.module';
 import { CondidateModule } from './condidate/condidate.module';
 import { ApplicationModule } from './application/application.module';
-import { AuthModule} from './auth--no-spec/auth--no-spec.module';
-import { ConfigModule } from '@nestjs/config'; 
+import { AuthModule } from './auth--no-spec/auth--no-spec.module';
+import { ConfigModule, ConfigService } from '@nestjs/config'; 
+
+import { MulterModule } from '@nestjs/platform-express';
 
 @Module({
   imports: [
@@ -18,36 +20,47 @@ import { ConfigModule } from '@nestjs/config';
       dbName: 'Dashboard-Rh',
     }),
 
-    MailerModule.forRoot({
-      transport: {
-        host: 'sandbox.smtp.mailtrap.io',
-        port: 2525,
-        auth: {
-          user: 'd043e6f51a8a6b',
-          pass: 'da8022445a25de',
-        },
-      },
-      defaults: {
-        from: '"No Reply" <no-reply@example.com>',
-      },
-      template: {
-        dir: join(__dirname, 'templates'),
-       
-        options: {
-          strict: true,
-        },
-      },
+   
+    ConfigModule.forRoot({ isGlobal: true }),
+
+    MulterModule.register({
+      dest: './uploads',
     }),
 
+    MailerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => ({
+        transport: {
+          host: 'smtp.gmail.com',
+          port: 587,
+          secure: false,
+          auth: {
+            user: configService.get<string>('EMAIL_USER'),
+            pass: configService.get<string>('EMAIL_PASS'),
+          },
+        },
+        defaults: {
+          from: `"RH" <${configService.get<string>('EMAIL_USER')}>`,
+        },
+        template: {
+          dir: join(__dirname, 'templates'),
+          options: {
+            strict: true,
+          },
+        },
+      }),
+    }),
     UserModule,
     RhModule,
     JobOfferModule,
     CondidateModule,
     ApplicationModule,
     AuthModule,
-    ConfigModule.forRoot({isGlobal:true})
+   
   ],
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {}
+

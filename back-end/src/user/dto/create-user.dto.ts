@@ -1,10 +1,5 @@
+import { IsEmail, IsOptional, IsString, IsBoolean, IsIn, IsArray } from 'class-validator';
 import { Type } from 'class-transformer';
-import {
-  IsArray,
-  IsEmail,
-  IsOptional,
-  IsString,
-} from 'class-validator';
 import { Types } from 'mongoose';
 
 export class CreateUserDto {
@@ -14,8 +9,29 @@ export class CreateUserDto {
   @IsString()
   password: string;
 
+  @IsOptional()
   @IsString()
-  role: string;
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  lastName?: string;
+
+  @IsString()
+  @IsIn(['condidate', 'rh'], { message: 'Role must be either condidate or rh' })
+  role: 'condidate' | 'rh';  
+
+  @IsOptional()
+  @IsBoolean()
+  verify?: boolean;
+
+  @IsOptional()
+  @IsString()
+  verificationCode?: string ;
+
+  @IsOptional()
+  @IsString()
+  code?: string;
 
   @IsOptional()
   @IsArray()
@@ -28,6 +44,5 @@ export class CreateUserDto {
 
   @IsOptional()
   @IsString()
-  resetToken?: string;
+  resetToken?: string | null;
 }
-

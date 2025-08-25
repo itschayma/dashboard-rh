@@ -5,12 +5,30 @@ import mongoose, { Document, Types } from 'mongoose';
 export class JobOffer extends Document {
   @Prop()
   title: string;
+    @Prop()
+  location: string;
+
+  @Prop()
+  company: string;
+
+  @Prop()
+  salary: number;
+
   @Prop()
   description: string;
+
   @Prop()
   createdAt : Date;
+
   @Prop()
-  createdBy: string ;
+  createdBy: string ; 
+
+  @Prop()
+  expireIn : Date
+  
+  @Prop()
+  skills : string
+
    @Prop({type:mongoose.Schema.Types.ObjectId , ref:"user"})
    userId:Types.ObjectId
 }

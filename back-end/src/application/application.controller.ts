@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApplicationService } from './application.service';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { UpdateApplicationDto } from './dto/update-application.dto';
@@ -7,10 +8,22 @@ import { UpdateApplicationDto } from './dto/update-application.dto';
 export class ApplicationController {
   constructor(private readonly applicationService: ApplicationService) {}
 
-  @Post()
-  create(@Body() createApplicationDto: CreateApplicationDto) {
-    return this.applicationService.create(createApplicationDto);
+@Post()
+@UseInterceptors(FileInterceptor('cv'))
+async create(
+  @UploadedFile() cv: Express.Multer.File,
+  @Body() createApplicationDto: CreateApplicationDto
+) {
+  if (!createApplicationDto.condidateId || !createApplicationDto.jobOfferId) {
+    throw new BadRequestException("Candidate and Job Offer ID are required");
   }
+
+  if (cv) createApplicationDto.cv = cv.filename;
+
+  const application = await this.applicationService.create(createApplicationDto);
+  return { success: true, data: application };
+}
+
 
   @Get()
   findAll() {
@@ -27,8 +40,18 @@ export class ApplicationController {
     return this.applicationService.update(id, updateApplicationDto);
   }
 
+  @Patch(':id/status')
+  updateStatus(@Param('id') id: string, @Body('status') status: 'accepted' | 'refused') {
+    return this.applicationService.updateStatus(id, status);
+  }
+
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.applicationService.remove(id);
   }
 }
+
+
+
+
+

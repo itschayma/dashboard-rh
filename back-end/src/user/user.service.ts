@@ -17,30 +17,27 @@ export class UserService {
     private readonly mailerService: MailerService,
   ) {}
 
+  
   async generateCode(): Promise<string> {
-    return crypto.randomBytes(3).toString('hex').toUpperCase(); 
+    return crypto.randomBytes(20).toString('hex'); 
   }
 
   async create(createUserDto: CreateUserDto): Promise<IUser> {
-    const code = await this.generateCode();
+    const verificationCode = await this.generateCode();
     const createdUser = new this.userModel({
       ...createUserDto,
-      code,
-      verify: false, // Ajout explicite
+      verificationCode,
+      verify: false, 
     });
 
     const mailOptions = {
-      from: '"youremail@gmail.com"',
+      from: '"no-reply@rh.com"',
       to: createUserDto.email,
-      subject: 'Email Verification',
+      subject: 'Verify your account',
       html: `
-        <p>Bonjour,</p>
-        <p>Merci de vous être inscrit. Voici votre code de vérification :</p>
-        <p>
-          <strong>
-            <a href="http://localhost:3000/user/verify/${code}">${code}</a>
-          </strong>
-        </p>
+        <p>Bonjour ${createUserDto.firstName || ''},</p>
+        <p>Merci de vous être inscrit. Cliquez sur le lien ci-dessous pour vérifier votre compte :</p>
+        <a href="http://localhost:3000/verify/${verificationCode}">Vérifier mon compte</a>
         <p>Si vous n'avez pas créé de compte, veuillez ignorer ce message.</p>
       `,
     };
@@ -49,11 +46,17 @@ export class UserService {
     return await createdUser.save();
   }
 
+  async findByUserEmail(email: string): Promise<IUser | null> {
+    return this.userModel.findOne({ email }).exec();
+  }
+
+  async findByVerificationCode(code: string): Promise<IUser | null> {
+    return this.userModel.findOne({ verificationCode: code }).exec();
+  }
+
   async findAll(): Promise<IUser[]> {
     const users = await this.userModel.find().exec();
-    if (!users || users.length === 0) {
-      throw new NotFoundException('No users found');
-    }
+    if (!users || users.length === 0) throw new NotFoundException('No users found');
     return users;
   }
 
@@ -75,32 +78,17 @@ export class UserService {
     return { message: 'User deleted successfully' };
   }
 
-  async verificationCode(code: string, res: Response): Promise<void> {
-    try {
-      const existingUser = await this.userModel.findOne({ code });
-      if (!existingUser) {
-        return res.sendFile(join(__dirname, '../../../../templates/error.html'));
-      }
+  async verifyAccount(code: string): Promise<IUser> {
+    const user = await this.userModel.findOne({ verificationCode: code });
+    if (!user) throw new NotFoundException('Invalid verification code');
 
-      await this.userModel.updateOne(
-        { _id: existingUser._id },
-        { $unset: { code: '' }, $set: { verify: true } },
-      );
+    user.verify = true;
+    user.verificationCode= null;
+    await user.save();
 
-      return res.sendFile(join(__dirname, '../../../../templates/success.html'));
-    } catch (error) {
-      return res.sendFile(join(__dirname, '../../../../templates/error.html'));
-    }
+    return user;
   }
-  async findByUserEmail (email : string):Promise<IUser|null>{
-    return this.userModel.findOne({email}).exec()
-  }
-  async findById(id: string): Promise<IUser> {
-  const user = await this.userModel.findById(id).exec();
-  if (!user) throw new NotFoundException('User not found');
-  return user;
 }
 
-}
 
 

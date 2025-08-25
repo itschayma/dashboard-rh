@@ -22,7 +22,6 @@ import { diskStorage } from 'multer';
 export class CondidateController {
   constructor(private readonly condidateService: CondidateService) {}
 
-  // Create condidate with single CV
   @Post()
   @UseInterceptors(
     FileInterceptor('cv', {

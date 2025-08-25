@@ -1,4 +1,10 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateApplicationDto } from './create-application.dto';
+import { IsEnum, IsOptional } from 'class-validator';
 
-export class UpdateApplicationDto extends PartialType(CreateApplicationDto) {}
+export class UpdateApplicationDto {
+  @IsOptional()
+  @IsEnum(['pending', 'accepted', 'refused'])
+  status?: 'pending' | 'accepted' | 'refused';
+
+  @IsOptional()
+  cv?: string;
+}

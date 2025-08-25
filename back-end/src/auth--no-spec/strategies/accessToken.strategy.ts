@@ -20,8 +20,7 @@ export class AccessTokenStrategy extends PassportStrategy(Strategy, 'jwt') {
       secretOrKey: jwtSecret, 
     });
   }
-
-  validate(payload: JwtPayload) {
+validate(payload: JwtPayload) {
     return payload;
   }
 }

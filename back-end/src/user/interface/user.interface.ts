@@ -1,12 +1,15 @@
-import { Document, Types } from 'mongoose';
-export interface IUser extends Document {
-   _id: string;
-   email: string;
-  readonly password: string;
-  readonly role: 'condidat' | 'rh';
-  readonly  code : string;
-  readonly verify : boolean;
-   jobOfferId : Types.ObjectId[] ;
-   refreshToken? : string | null;
-    resetToken?: string;
+export interface IUser {
+  _id: string;
+  email: string;
+  password: string;
+  role?: 'condidate' | 'rh';
+  code?: string | null;  
+  verify: boolean;
+  firstName?: string;
+  lastName?: string;
+  verificationCode?: string | null;
+  jobOfferId?: string[];
+  refreshToken?: string | null;
+  resetToken?: string | null;
 }
+

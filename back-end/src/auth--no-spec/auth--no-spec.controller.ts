@@ -1,61 +1,54 @@
-import {
-  Body,
-  Controller,
-  Post,
-  Req,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth--no-spec.service';
+import { SignupDto } from './dto/signUp.dto';
 import { AuthDto } from './dto/auth.dto';
-import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { ForgotPasswordDto } from './forget.password.dto';
-import { ApiBody } from '@nestjs/swagger';
-import { ResetPasswordDto } from './reset.password.dto';
 
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly jwtService: JwtService,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
-  @Post('signin')
-  signin(@Body() data: AuthDto) {
+
+  @Post('send-code')
+  async sendCode(@Body('email') email: string) {
+    return this.authService.sendVerificationCode(email);
+  }
+
+  @Post('register')
+  async register(@Body() data: SignupDto & { email: string; code: string }) {
+    return this.authService.registerWithCode(data);
+  }
+
+  @Post('login')
+  async login(@Body() data: AuthDto) {
+     console.log("Login request body:", data);
     return this.authService.signIn(data);
   }
 
-  @Post('logout')
-  logout(@Req() req: Request) {
-    const authHeader = req.headers['authorization'];
-    if (!authHeader) throw new UnauthorizedException();
-
-    const token = authHeader.replace('Bearer ', '');
-    const decoded = this.jwtService.decode(token) as { sub?: string };
-    if (!decoded?.sub) throw new UnauthorizedException();
-
-    return this.authService.logout(decoded.sub);
-  }
 
   @Post('refresh')
-  refreshTokens(@Req() req: any) {
-    // RefreshTokenGuard should set req.user
-    const userId = req.user['sub'];
-    const refreshToken = req.user['refreshToken'];
+  async refresh(@Body() body: { userId: string; refreshToken: string }) {
+    const { userId, refreshToken } = body;
     return this.authService.refreshTokens(userId, refreshToken);
   }
 
-  @Post('forget-password')
-    @ApiBody({ type: ForgotPasswordDto })
-  forgetPassword(@Body() data: { email: string }) {
-    return this.authService.forgetPassword(data.email);
+  @Post('forgot-password')
+  async forgotPassword(@Body('email') email: string) {
+    return this.authService.forgetPassword(email);
   }
 
-@Post('reset-password')
-@ApiBody({ type: ResetPasswordDto })
-resetPassword(@Body() data: ResetPasswordDto) {
-  return this.authService.resetPassword(data.token, data.newPassword);
+  @Post('reset-password')
+  async resetPassword(
+    @Body('token') token: string,
+    @Body('newPassword') newPassword: string,
+  ) {
+    return this.authService.resetPassword(token, newPassword);
+  }
+
+  @Post('logout')
+  async logout(@Body('userId') userId: string) {
+    return this.authService.logout(userId);
+  }
 }
 
-}
 
